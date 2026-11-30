@@ -6,12 +6,26 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="My Digital Journal">
-<meta name="build" content="DIARY-PRINT-6-PAY2">
+<meta name="build" content="DIARY-PRINT-6-PAY2 DIARY-PLAY-1">
 <meta name="theme-color" content="#534AB7">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>My Digital Journal</title>
+<script>/* DIARY-PLAY-1 (21 Nov 2026): Google Play app mode. The Play app opens ?src=play (or has an android-app:// referrer).
+   Play mode hides every buy / "I have a code" button (Google Play rule); free features and the print preview stay.
+   Remembered in sessionStorage + localStorage 'mddPlay' (the localStorage flag is ignored in a normal browser tab,
+   because the Play app shares Chrome's storage with the website). ?src=web clears it (test switch). */
+(function(){
+function st(o,k,v){try{var S=window[o];if(v===undefined)return S.getItem(k);if(v===null)S.removeItem(k);else S.setItem(k,v);}catch(e){}return null;}
+var q='';try{q=new URLSearchParams(location.search).get('src')||'';}catch(e){}var ref='';try{ref=String(document.referrer||'');}catch(e){}var on=false;
+if(q==='web'){st('localStorage','mddPlay',null);st('sessionStorage','mddPlay',null);}
+else if(q==='play'||ref.indexOf('android-app://')===0){st('localStorage','mddPlay','1');st('sessionStorage','mddPlay','1');on=true;}
+else if(st('sessionStorage','mddPlay')==='1')on=true;
+else if(st('localStorage','mddPlay')==='1'){var tab=false;try{tab=matchMedia('(display-mode: browser)').matches;}catch(e){}if(!tab){st('sessionStorage','mddPlay','1');on=true;}}
+window.MDD_PLAY=on;if(on)document.documentElement.classList.add('mdd-play');})();
+</script>
+<style>.mdd-play .noplay{display:none!important}.play-only{display:none}.mdd-play .play-only{display:block}</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" defer></script>
 <style>
@@ -620,7 +634,7 @@ textarea.pb-in{resize:vertical;min-height:64px;}
         <div class="exp-row" onclick="importJSON()"><div class="exp-icon g">📥</div><div><div class="exp-row-label">Restore from backup</div><div class="exp-row-sub">Import a previous JSON backup</div></div></div>
       </div>
       <input type="file" id="import-file" accept=".json" style="display:none" onchange="handleImport(this)">
-      <div class="exp-card">
+      <div class="exp-card noplay">
         <h3>📸 Add more photos</h3>
         <p>Your free plan includes a daily photo allowance. Upgrade any time for more — your voice and typed entries are always unlimited either way.</p>
         <div class="exp-row" onclick="showUpgradeModal()"><div class="exp-icon p">⬆️</div><div><div class="exp-row-label">View photo upgrade plans</div><div class="exp-row-sub">From <span id="exp-tier1-price"></span></div></div></div>
@@ -676,13 +690,13 @@ textarea.pb-in{resize:vertical;min-height:64px;}
           </div>
           <div class="cust-actions">
             <button class="cust-btn" onclick="showPreview()">👁 Preview</button>
-            <button class="cust-btn primary" onclick="initPayment('customise')">Order · R55 (~$3.3 USD)</button>
+            <button class="cust-btn primary noplay" onclick="initPayment('customise')">Order · R55 (~$3.3 USD)</button>
           </div>
         </div>
       </div>
       <div class="exp-card pb-card" id="print-card">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px"><h3>📚 Print your diary as a book</h3><span class="exp-badge gold">R40 (~$2.4 USD)</span></div>
-        <p>Make a print-ready PDF for any print shop or online photo-book printer — 3&nbsp;mm bleed, 300&nbsp;dpi photos, page numbers and date headings. <b>Preview is free</b>; the download is a one-off <b>R40 (~$2.4 USD)</b>.</p>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px"><h3>📚 Print your diary as a book</h3><span class="exp-badge gold noplay">R40 (~$2.4 USD)</span></div>
+        <p>Make a print-ready PDF for any print shop or online photo-book printer — 3&nbsp;mm bleed, 300&nbsp;dpi photos, page numbers and date headings. <b>Preview is free</b><span class="noplay">; the download is a one-off <b>R40 (~$2.4 USD)</b></span>.</p><p class="play-only" style="font-size:13px;color:#777">Print downloads are not available in the app yet.</p>
         <div class="pb-unlocked" id="pb-unlocked">✔ Print PDF unlocked on your account</div>
 
         <div class="pb-step">1 · Book size</div>
@@ -804,6 +818,11 @@ textarea.pb-in{resize:vertical;min-height:64px;}
         <button class="set-btn purple" onclick="openSupport()">📧 Contact support</button>
       </div>
       <div class="set-card">
+        <h3>🗑️ Delete account</h3>
+        <p>Delete your account and all your diary entries, photos and settings saved online. This cannot be undone — download a backup first (Export → Backup journal data).</p>
+        <button class="set-btn red" id="del-acct-btn" onclick="mddDeleteAccount()">🗑️ Delete my account and all my diary entries</button>
+      </div>
+      <div class="set-card">
         <h3>ℹ️ About</h3>
         <p>My Digital Journal v3.0<br>Built by Andrew — powered by Supabase</p>
         <button class="set-btn purple" style="margin-top:10px;" onclick="replayIntro()">▶ Replay intro</button>
@@ -846,7 +865,7 @@ textarea.pb-in{resize:vertical;min-height:64px;}
     </div>
     <div class="prev-footer">
       <button class="prev-close-footer" onclick="closePreview()">Close</button>
-      <button class="prev-pay-btn" onclick="initPayment('customise')">Order · R55 (~$3.3 USD) &amp; Download</button>
+      <button class="prev-pay-btn noplay" onclick="initPayment('customise')">Order · R55 (~$3.3 USD) &amp; Download</button>
     </div>
   </div>
 </div>
@@ -3676,7 +3695,62 @@ async function pbMakePdf(){
 }
 window.__pb={PB:PB,PB_FORMATS:PB_FORMATS,pbLayout:pbLayout,pbCover:pbCover,pbPdf:pbPdf,pbMakePdf:pbMakePdf,pbClean:pbClean};
 
+// ── DIARY-PLAY-1: in the Play app no buy / code buttons. Things already unlocked on the account keep working. ──
+var PLAY_NO_DL='Print downloads are not available in the app yet.';
+if(window.MDD_PLAY){
+  payBuy=function(){ showToast(PLAY_NO_DL.replace('Print downloads','Purchases')); };
+  payRedeemModal=function(back){ payCloseModal(); if(back) back(); };
+  initPayment=function(t){ closePreview(); if(t==='print'){ pbDownload(); return; } showToast('Not available in the app yet.'); };
+  selectUpgradeTier=function(){ showToast('Photo plans are not available in the app yet.'); };
+  pbShowPrintPay=function(){ payModal('<h3>🖨️ Print-ready PDF</h3><p class="pay-p">'+PLAY_NO_DL+' The preview is free — tap 👁 Preview to see your book.</p><button class="pay-later" onclick="payCloseModal()">OK</button>'); };
+  var _pbPrice=pbUpdatePriceUI;
+  pbUpdatePriceUI=function(){ _pbPrice(); var b=document.getElementById('pb-dl-btn'); if(b && !pbIsUnlocked()) b.textContent='⬇ Print download — not available in the app yet'; };
+  showUpgradeModal=function(reason){
+    closeUpgradeModal(); var limit=currentPhotoLimit();
+    var m=document.createElement('div'); m.id='upgrade-modal';
+    m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px;';
+    var head=reason==='limit'?'📸 Photo limit reached':'📸 Photos';
+    var txt=reason==='limit'?'You\'ve used your '+limit+' photo'+(limit===1?'':'s')+' for today.':'Your plan includes '+limit+' photo'+(limit===1?'':'s')+' per day.';
+    m.innerHTML='<div style="background:#fff;border-radius:18px;max-width:400px;width:100%;padding:24px;"><h3 style="margin:0 0 8px;color:#534AB7;">'+head+'</h3><p style="font-size:14px;color:#555;margin:0 0 12px;">'+txt+' Voice and typed journal entries are always free and unlimited.</p>'+
+      (userTier.photo_tier&&userTier.photo_tier!=='free'?'<div class="pay-plan">Your plan: '+mddPlanLabel()+'</div>':'<p style="font-size:13px;color:#777;margin:0 0 12px;">Extra photo plans are not available in the app yet.</p>')+
+      '<button onclick="closeUpgradeModal()" style="width:100%;padding:12px;background:none;color:#888;border:none;">OK</button></div>';
+    document.body.appendChild(m);
+  };
+}
+
+// ── DIARY-PLAY-1: delete my account and all my diary entries (Google Play requirement; website too) ──
+var DELETE_URL=SUPA_URL+'/functions/v1/delete-account';
+function mddDeleteAccount(){
+  if(!currentUser){ showToast('Please sign in first'); return; }
+  var m=payModal('<h3>🗑️ Delete your account?</h3><p class="pay-p">This permanently deletes <b>'+pbEsc(currentUser.email||'your account')+'</b>, <b>all your diary entries</b>, your photos, reminders and any plans or print unlocks. It cannot be undone.</p>'+
+    '<p class="pay-p">Type <b>DELETE</b> to confirm:</p><input id="del-confirm" class="pay-input" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="DELETE">'+
+    '<button class="pay-btn" id="del-go" style="background:#DC2626" disabled>Delete everything</button><p class="pay-msg" id="del-msg"></p><button class="pay-later" onclick="payCloseModal()">Cancel</button>');
+  var inp=document.getElementById('del-confirm'), go=document.getElementById('del-go'), msg=document.getElementById('del-msg'), busy=false;
+  function say(t,ok){ msg.textContent=t; msg.className='pay-msg'+(ok?' ok':t?' bad':''); }
+  inp.addEventListener('input',function(){ go.disabled=inp.value.trim().toUpperCase()!=='DELETE'; });
+  setTimeout(function(){ try{inp.focus();}catch(e){} },50);
+  go.onclick=async function(){
+    if(busy||inp.value.trim().toUpperCase()!=='DELETE') return;
+    if(!navigator.onLine){ say('No connection — try again when you are online.'); return; }
+    busy=true; go.disabled=true; say('Deleting your account…');
+    try{
+      var s=await sb.auth.getSession(); var token=s&&s.data&&s.data.session?s.data.session.access_token:'';
+      if(!token){ say('Please sign out and sign in again, then try again.'); return; }
+      var r=await fetch(DELETE_URL,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPA_KEY,'Authorization':'Bearer '+token},body:'{}'});
+      var j=await r.json().catch(function(){return null;});
+      if(!(j&&j.ok)){ say((j&&j.msg)||'Could not delete your account right now. Please try again, or email appstreamsupportav@gmail.com.'); return; }
+      try{ Object.keys(localStorage).forEach(function(k){ if(/^mdd/i.test(k) && k!=='mddPlay' && k!=='mdd_ob_done') localStorage.removeItem(k); }); }catch(e){}
+      payCloseModal();
+      try{ await signOut(); }catch(e){ try{ await sb.auth.signOut({scope:'local'}); }catch(_){} }
+      showToast('✔ Your account and all your diary entries were deleted');
+    }catch(e){ say('No connection — could not delete your account. Try again when online.'); }
+    finally{ busy=false; go.disabled=inp.value.trim().toUpperCase()!=='DELETE'; }
+  };
+}
+window.__mddPlay={on:!!window.MDD_PLAY, mddDeleteAccount:mddDeleteAccount};
+
 init();
+if(window.MDD_PLAY){ try{ pbUpdatePriceUI(); }catch(e){} }
 </script>
 </body>
 </html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="build" content="DELETE-ACCOUNT-DIARY-1">
+<title>Delete your My Digital Journal account</title>
+<meta name="theme-color" content="#534AB7"><link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{--bg:#F4F3F8;--card:#fff;--line:#e4e1f0;--txt:#1a1a2e;--mut:#5b5870;--acc:#534AB7;--bad:#DC2626;--ok:#16A34A}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--txt);font:16px/1.55 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding:24px 16px 40px}
+main{max-width:560px;margin:0 auto}
+h1{font-size:26px;line-height:1.2;margin:0 0 6px;color:var(--acc)}
+h2{font-size:18px;margin:0 0 8px}
+p,li{color:var(--mut)} b{color:var(--txt)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:16px 0;box-shadow:0 2px 12px rgba(83,74,183,.06)}
+ol,ul{padding-left:20px;margin:6px 0}
+input[type=email],input[type=password],input[type=text]{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--txt);font:inherit;margin:6px 0}
+button{width:100%;padding:13px 14px;border-radius:12px;border:0;font:700 16px system-ui,sans-serif;cursor:pointer;margin-top:8px;background:var(--acc);color:#fff}
+button.danger{background:var(--bad)}
+button.plain{background:transparent;border:1px solid var(--line);color:var(--txt)}
+button:disabled{opacity:.5;cursor:default}
+.msg{min-height:22px;font-size:14px;margin:8px 0 0}.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}
+.hide{display:none}
+#ts{margin-top:10px;display:flex;justify-content:center}
+a{color:var(--acc)}
+.foot{font-size:13px;opacity:.7;text-align:center;margin-top:24px}
+</style></head>
+<body><main>
+<h1>Delete your My Digital Journal account</h1>
+<p>You can delete your account and everything saved with it at any time.</p>
+
+<div class="card">
+  <h2>In the app</h2>
+  <ol>
+    <li>Tap <b>⚙️ Settings</b>.</li>
+    <li>Scroll to <b>🗑️ Delete account</b> and tap <b>Delete my account and all my diary entries</b>.</li>
+    <li>Type <b>DELETE</b> and tap <b>Delete everything</b>.</li>
+  </ol>
+  <p>Want to keep your writing? First use <b>Export → Backup journal data</b> or <b>Download as text file</b>.</p>
+</div>
+
+<div class="card">
+  <h2>What is deleted</h2>
+  <ul>
+    <li>Your login (email and password).</li>
+    <li>All your diary entries and all your photos.</li>
+    <li>Your profile, reminder settings, photo plan and print unlocks.</li>
+    <li>Used purchase codes stay only as a scrambled code (a hash) with no link to you, so a code can't be used twice.</li>
+  </ul>
+  <p>Deleting is permanent and happens straight away. Copies kept on your phone are removed when you uninstall the app or clear its data.</p>
+</div>
+
+<div class="card">
+  <h2>Delete it here</h2>
+  <div id="stSigned" class="hide">
+    <p>Signed in as <b id="who"></b>.</p>
+    <p>Type <b>DELETE</b> to confirm:</p>
+    <input type="text" id="confirm" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="DELETE">
+    <button class="danger" id="del" disabled>🗑️ Delete my account and all my diary entries</button>
+    <button class="plain" id="other">Use a different account</button>
+  </div>
+  <div id="stLogin">
+    <p>Sign in with your journal email and password.</p>
+    <input type="email" id="email" autocomplete="email" placeholder="your@email.com">
+    <input type="password" id="pass" autocomplete="current-password" placeholder="Your password">
+    <div id="ts"></div>
+    <button id="signin">Sign in</button>
+    <p style="font-size:14px">Forgot your password? Use <b>Forgot password</b> on the <a href="./">journal sign-in page</a>, then come back.</p>
+  </div>
+  <div id="stDone" class="hide"><p><b>✔ Your account and all your diary entries were deleted.</b></p></div>
+  <p class="msg" id="msg"></p>
+</div>
+
+<div class="card">
+  <h2>Can't sign in?</h2>
+  <p>Email <a href="mailto:appstreamsupportav@gmail.com?subject=Delete%20my%20journal%20account">appstreamsupportav@gmail.com</a> from the email address on your account and ask us to delete it. We'll delete it as soon as we can (usually within 7 days).</p>
+</div>
+<p class="foot"><a href="./">◀ Back to My Digital Journal</a> · DELETE-ACCOUNT-DIARY-1</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" defer></script>
+<script>
+(function(){
+var SB='https://fzehrjppccsuiqtxbzeo.supabase.co', KEY='sb_publishable_qZY6YQvqaqGD9-GxMQSogw_CMFST2OB';
+var DEL=SB+'/functions/v1/delete-account', TS_KEY='0x4AAAAAADpJFGacO7ZS6jRV', tsId=null;
+var $=function(id){ return document.getElementById(id); };
+var msg=$('msg');
+function say(t,c){ msg.textContent=t||''; msg.className='msg'+(c?' '+c:''); }
+function show(id){ ['stSigned','stLogin','stDone'].forEach(function(x){ $(x).classList.toggle('hide', x!==id); }); if(id==='stLogin') ts(); }
+function ts(){ if(tsId!==null) return; if(typeof turnstile==='undefined'){ setTimeout(ts,500); return; } try{ tsId=turnstile.render('#ts',{sitekey:TS_KEY}); }catch(e){} }
+function tsToken(){ try{ return tsId!==null? (turnstile.getResponse(tsId)||'') : ''; }catch(e){ return ''; } }
+function tsReset(){ try{ if(tsId!==null) turnstile.reset(tsId); }catch(e){} }
+var sb=null; try{ sb=window.supabase.createClient(SB,KEY); }catch(e){}
+if(!sb){ say('Could not load the sign-in. Check your internet and reload this page, or email us (below).','bad'); return; }
+function refresh(){ sb.auth.getSession().then(function(r){ var s=r&&r.data&&r.data.session;
+  if(s&&s.user){ $('who').textContent=s.user.email||'your account'; show('stSigned'); } else show('stLogin'); }, function(){ show('stLogin'); }); }
+$('signin').onclick=function(){ var e=$('email').value.trim(), p=$('pass').value, b=this;
+  if(!e||!p){ say('Type your email and password.','bad'); return; }
+  var opt={}; var t=tsToken(); if(t) opt.captchaToken=t;
+  b.disabled=true; say('Signing in…');
+  sb.auth.signInWithPassword({email:e,password:p,options:opt}).then(function(r){ b.disabled=false; tsReset();
+    if(r.error){ var m=String(r.error.message||'').toLowerCase();
+      say(/captcha/.test(m)?'Please complete the verification check above.': /invalid login|credentials/.test(m)?'Wrong email or password.': /fetch|network/.test(m)?'No connection — check your internet.':'Could not sign in. Please try again.','bad'); return; }
+    say(''); refresh(); }, function(){ b.disabled=false; say('No connection — check your internet.','bad'); }); };
+$('pass').addEventListener('keydown',function(e){ if(e.key==='Enter') $('signin').click(); });
+$('confirm').addEventListener('input',function(){ $('del').disabled=this.value.trim().toUpperCase()!=='DELETE'; });
+$('other').onclick=function(){ sb.auth.signOut({scope:'local'}).then(refresh,refresh); };
+$('del').onclick=function(){ if($('confirm').value.trim().toUpperCase()!=='DELETE') return; var b=this; b.disabled=true; say('Deleting your account…');
+  sb.auth.getSession().then(function(r){ var tok=r&&r.data&&r.data.session&&r.data.session.access_token;
+    if(!tok){ b.disabled=false; say('Please sign in again.','bad'); show('stLogin'); return; }
+    return fetch(DEL,{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY,'Authorization':'Bearer '+tok},body:'{}'})
+      .then(function(x){ return x.json().catch(function(){ return {ok:false}; }); })
+      .then(function(j){ if(!(j&&j.ok)){ b.disabled=false; say((j&&j.msg)||'Could not delete your account right now. Please try again, or email us (below).','bad'); return; }
+        try{ Object.keys(localStorage).forEach(function(k){ if(/^mdd/i.test(k) && k!=='mddPlay' && k!=='mdd_ob_done') localStorage.removeItem(k); }); }catch(e){}
+        var fin=function(){ show('stDone'); say(''); };
+        sb.auth.signOut({scope:'local'}).then(fin,fin); });
+  }).catch(function(){ b.disabled=false; say('No connection — check your internet and try again.','bad'); }); };
+refresh();
+})();
+</script>
+</body></html>

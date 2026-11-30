@@ -5,7 +5,7 @@
 //    the cache is only a fallback. Supabase / CDN requests are never cached here.
 // This file MUST be served from the same folder as index.html for its scope to cover the app.
 
-var CACHE = 'mdd-shell-v3';
+var CACHE = 'mdd-shell-v4'; // DIARY-PLAY-1
 var SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png',
              './icon-maskable-512.png', './apple-touch-icon.png'];
 
