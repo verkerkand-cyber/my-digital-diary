@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="My Digital Journal">
-<meta name="build" content="DIARY-PRINT-6-PAY2 DIARY-PLAY-1 DIARY-GOOGLE-BIO-1">
+<meta name="build" content="DIARY-PRINT-6-PAY2 DIARY-PLAY-1 DIARY-GOOGLE-BIO-2">
 <meta name="theme-color" content="#534AB7">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -1133,7 +1133,9 @@ async function bioSupported(){
   try{ return !!(window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); }catch(e){ return false; }
 }
 async function enableBio(){
-  if(!(await bioSupported())){ showToast('This phone or browser doesn\'t support fingerprint unlock'); return false; }
+  // DIARY-GOOGLE-BIO-2: some phones / installed apps wrongly report "not supported", so we still
+  // TRY to set it up whenever the browser has the fingerprint API, and explain any real failure.
+  if(!window.PublicKeyCredential||!navigator.credentials||!navigator.credentials.create){ showToast('This app window can\'t use fingerprint — open the journal in Chrome and try there'); return false; }
   if(!currentUser){ showToast('Please sign in first'); return false; }
   try{
     var uid=new TextEncoder().encode(String(currentUser.id||'user').slice(0,64));
@@ -1151,7 +1153,13 @@ async function enableBio(){
     showToast('Fingerprint unlock is on 👆');
     return true;
   }catch(e){
-    showToast(e&&e.name==='NotAllowedError'?'Fingerprint setup was cancelled':'Couldn\'t set up fingerprint unlock on this phone');
+    var nm=e&&e.name||'', why='';
+    if(nm==='NotAllowedError') why='Fingerprint setup was cancelled (or your phone has no fingerprint/screen lock set up yet).';
+    else if(nm==='NotSupportedError') why='Your phone needs a fingerprint saved first: phone Settings → Security (or Biometrics) → Fingerprint.';
+    else if(nm==='SecurityError') why='Fingerprint only works on the real journal address — open https://verkerkand-cyber.github.io/my-digital-diary/ in Chrome.';
+    else why='Couldn\'t set up fingerprint unlock on this phone ('+(nm||'error')+').';
+    showToast(why);
+    var t=document.getElementById('bio-card-text'); if(t) t.textContent=why;
     return false;
   }
 }
@@ -1163,12 +1171,19 @@ function disableBio(){
 async function updateBioCard(){
   var card=document.getElementById('bio-card'); if(!card) return;
   var on=!!localStorage.getItem('mdd_bio_id');
+  var api=!!(window.PublicKeyCredential&&navigator.credentials&&navigator.credentials.create);
   var ok=await bioSupported();
-  document.getElementById('bio-on-btn').style.display=(!on&&ok)?'block':'none';
+  document.getElementById('bio-on-btn').style.display=(!on&&api)?'block':'none';
   document.getElementById('bio-off-btn').style.display=on?'block':'none';
   document.getElementById('bio-card-text').textContent = on ? 'On — your journal opens with your fingerprint or face on this phone.' :
     (ok ? 'Open your journal with your fingerprint or face instead of typing a PIN. Free, and it only works on this phone.' :
-          'This phone or browser doesn\'t support fingerprint unlock. You can still use a PIN.');
+     api ? 'Your phone didn\'t say it has a fingerprint ready. If you unlock your phone with a fingerprint, tap the button to try. If not, add one first in phone Settings → Security → Fingerprint.' :
+           'This app window can\'t use fingerprint. Open the journal in Chrome to turn it on, or use a PIN.');
+  var dg=document.getElementById('bio-diag');
+  if(!dg){ dg=document.createElement('p'); dg.id='bio-diag'; dg.style.cssText='font-size:11px;color:#999;margin-top:6px;'; card.appendChild(dg); }
+  var mode='browser'; try{ if(matchMedia('(display-mode: standalone)').matches) mode='app'; }catch(e){}
+  if(window.MDD_PLAY) mode='play app';
+  dg.textContent='Check: fingerprint API '+(api?'yes':'no')+' · phone lock ready '+(ok?'yes':'no')+' · '+mode;
 }
 function showLockScreen(){
   var hasPin=!!localStorage.getItem('mdd_pin'), hasBio=!!localStorage.getItem('mdd_bio_id');
