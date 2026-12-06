@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="My Digital Journal">
-<meta name="build" content="DIARY-PRINT-6-PAY2 DIARY-PLAY-1 DIARY-GOOGLE-BIO-2">
+<meta name="build" content="DIARY-PRINT-6-PAY2 DIARY-PLAY-1 DIARY-GOOGLE-BIO-3">
 <meta name="theme-color" content="#534AB7">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -458,7 +458,7 @@ textarea.pb-in{resize:vertical;min-height:64px;}
   </div>
   <div class="pin-error" id="pin-error"></div>
   <button type="button" class="bio-unlock-btn" id="bio-unlock-btn" style="display:none;" onclick="bioUnlock()">👆 Unlock with fingerprint</button>
-  <button type="button" class="lock-link" id="lock-signin-again" style="display:none;" onclick="lockSignInAgain()">Can't unlock? Sign in again</button>
+  <button type="button" class="lock-link" id="lock-signin-again" style="display:none;" onclick="lockSignInAgain()">Sign out / use a different account</button>
 </div>
 
 <!-- AUTH SCREEN -->
@@ -861,7 +861,8 @@ textarea.pb-in{resize:vertical;min-height:64px;}
   <div class="user-menu-panel">
     <div class="user-menu-email" id="user-menu-email">Loading…</div>
     <button class="user-menu-item" onclick="showPage('settings', document.querySelector('.nb:last-child'));closeUserMenu()">⚙️ Settings</button>
-    <button class="user-menu-item red" onclick="signOut()">🚪 Sign out</button>
+    <button class="user-menu-item red" id="menu-signout-btn" onclick="signOut()">🚪 Sign out</button>
+    <button class="user-menu-item red" id="menu-signout-full-btn" style="display:none;" onclick="signOut(true)">🚪 Sign out completely (other account)</button>
   </div>
 </div>
 
@@ -1171,6 +1172,7 @@ function disableBio(){
 async function updateBioCard(){
   var card=document.getElementById('bio-card'); if(!card) return;
   var on=!!localStorage.getItem('mdd_bio_id');
+  try{ updateSignOutMenu(); }catch(e){}
   var api=!!(window.PublicKeyCredential&&navigator.credentials&&navigator.credentials.create);
   var ok=await bioSupported();
   document.getElementById('bio-on-btn').style.display=(!on&&api)?'block':'none';
@@ -1189,7 +1191,7 @@ function showLockScreen(){
   var hasPin=!!localStorage.getItem('mdd_pin'), hasBio=!!localStorage.getItem('mdd_bio_id');
   document.getElementById('pin-pad-wrap').style.display=hasPin?'block':'none';
   document.getElementById('bio-unlock-btn').style.display=hasBio?'inline-block':'none';
-  document.getElementById('lock-signin-again').style.display=(hasBio&&!hasPin)?'inline-block':'none';
+  document.getElementById('lock-signin-again').style.display=hasBio?'inline-block':'none';
   document.getElementById('lock-msg').textContent = hasBio&&hasPin ? 'Use your fingerprint or enter your PIN' : (hasBio ? 'Use your fingerprint to unlock' : 'Enter your PIN to unlock');
   document.getElementById('pin-screen').style.display='flex';
   if(hasBio) setTimeout(bioUnlock,350);
@@ -1217,9 +1219,23 @@ async function bioUnlock(){
   }
   bioBusy=false;
 }
+function lockApp(){
+  try{ closeUserMenu(); }catch(e){}
+  window.__mddUnlocked=false;
+  document.getElementById('app-screen').style.display='none';
+  document.getElementById('onboard-screen').style.display='none';
+  showLockScreen();
+  showToast('🔒 Locked — use your fingerprint to open your journal');
+}
+function updateSignOutMenu(){
+  var on=!!localStorage.getItem('mdd_bio_id');
+  var a=document.getElementById('menu-signout-btn'), b=document.getElementById('menu-signout-full-btn');
+  if(a) a.textContent=on?'🔒 Sign out (open again with fingerprint)':'🚪 Sign out';
+  if(b) b.style.display=on?'block':'none';
+}
 async function lockSignInAgain(){
   try{ localStorage.removeItem('mdd_bio_id'); }catch(e){}
-  try{ await sb.auth.signOut({scope:'local'}); }catch(e){}
+  try{ await signOut(true); }catch(e){ try{ await sb.auth.signOut({scope:'local'}); }catch(_){} }
   window.__mddUnlocked=true;
   document.getElementById('pin-screen').style.display='none';
   document.getElementById('app-screen').style.display='none';
@@ -1468,7 +1484,10 @@ async function signUp(){
   }
 }
 
-async function signOut(){
+async function signOut(full){
+  // DIARY-GOOGLE-BIO-3: with fingerprint unlock on, "Sign out" LOCKS the journal instead, so the
+  // person gets straight back in with their fingerprint. "Sign out completely" really signs out.
+  if(full!==true && localStorage.getItem('mdd_bio_id')){ lockApp(); return; }
   await sb.auth.signOut();
   try{ localStorage.removeItem('mdd_bio_id'); }catch(e){}
   setCached([]);
@@ -1476,7 +1495,7 @@ async function signOut(){
   closeUserMenu();
 }
 
-function toggleUserMenu(){document.getElementById('user-menu').classList.toggle('show');}
+function toggleUserMenu(){try{updateSignOutMenu();}catch(e){}document.getElementById('user-menu').classList.toggle('show');}
 function closeUserMenu(e){if(!e||e.target===document.getElementById('user-menu'))document.getElementById('user-menu').classList.remove('show');}
 
 // ── SYNC ──
