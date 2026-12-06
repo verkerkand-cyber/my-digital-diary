@@ -1094,7 +1094,15 @@ function finishOnboard(){
 }
 
 // ── APP ──
+// DIARY-COUNT-1: counts signed-in people per day for Andrew's stats page. Sends only a random phone number scrambled with the date — no name, email or diary text.
+function countDiaryUse(){ try{ if(!/^https?:$/.test(location.protocol)) return; var day=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Johannesburg'});
+  if(localStorage.getItem('mddCountDay')===day) return; var v=localStorage.getItem('rmxVid')||'';
+  if(!/^[a-z0-9]{16,40}$/.test(v)){ var a=new Uint8Array(12); crypto.getRandomValues(a); v=Array.prototype.map.call(a,function(x){ return ('0'+x.toString(16)).slice(-2); }).join(''); localStorage.setItem('rmxVid',v); }
+  fetch('https://uuyaoffzgjxxwxlzhwur.supabase.co/rest/v1/rpc/bump_app',{method:'POST',keepalive:true,headers:{apikey:'sb_publishable_1uPwY4lT8NDgiy2iCJAp9g_h_v2p2j9','Content-Type':'application/json'},body:JSON.stringify({p_app:'diary',p_vid:v})})
+    .then(function(r){ if(r.ok) localStorage.setItem('mddCountDay',day); }).catch(function(){});
+  }catch(e){} }
 async function showApp(){
+  countDiaryUse();
   document.getElementById('auth-screen').style.display='none';
   document.getElementById('onboard-screen').style.display='none';
   document.getElementById('app-screen').style.display='flex';
