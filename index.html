@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="My Digital Journal">
-<meta name="build" content="DIARY-PRINT-6-PAY2 DIARY-PLAY-1">
+<meta name="build" content="DIARY-PRINT-6-PAY2 DIARY-PLAY-1 DIARY-GOOGLE-BIO-1">
 <meta name="theme-color" content="#534AB7">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -48,6 +48,18 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 .auth-submit{width:100%;padding:15px;background:#534AB7;color:white;border:none;border-radius:14px;font-size:16px;font-weight:600;cursor:pointer;margin-top:6px;}
 .auth-submit:active{background:#3d368f;}
 .auth-msg{font-size:13px;text-align:center;margin-top:12px;min-height:20px;}
+/* DIARY-GOOGLE-BIO-1 — Google sign-in button + fingerprint unlock */
+.google-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:13px;background:#fff;color:#1f1f1f;border:1.5px solid #DADCE0;border-radius:14px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;}
+.google-btn:active{background:#F4F3F8;}
+.google-btn svg{width:20px;height:20px;flex-shrink:0;}
+.auth-or{display:flex;align-items:center;gap:10px;color:#999;font-size:12px;margin:16px 0 18px;}
+.auth-or:before,.auth-or:after{content:"";flex:1;height:1px;background:#E8E6F5;}
+.bio-unlock-btn{margin-top:22px;padding:14px 22px;background:#fff;color:#534AB7;border:none;border-radius:16px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;}
+.lock-link{margin-top:18px;background:none;border:none;color:rgba(255,255,255,0.85);font-size:13px;text-decoration:underline;cursor:pointer;font-family:inherit;}
+.bio-offer{position:fixed;left:16px;right:16px;bottom:20px;z-index:900;background:#fff;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:18px;text-align:center;}
+.bio-offer h4{margin:0 0 6px;font-size:16px;color:#1a1a2e;}
+.bio-offer p{margin:0 0 14px;font-size:13px;color:#555;}
+.bio-offer button{width:100%;padding:12px;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;margin-top:6px;font-family:inherit;}
 .auth-msg.error{color:#DC2626;}
 .auth-msg.success{color:#16A34A;}
 .auth-divider{text-align:center;font-size:12px;color:#aaa;margin:16px 0;}
@@ -421,7 +433,8 @@ textarea.pb-in{resize:vertical;min-height:64px;}
 <!-- PIN LOCK SCREEN -->
 <div id="pin-screen">
   <h2>🔒 MY DIGITAL JOURNAL</h2>
-  <p>Enter your PIN to unlock</p>
+  <p id="lock-msg">Enter your PIN to unlock</p>
+  <div id="pin-pad-wrap">
   <div class="pin-display">
     <div class="pin-dot" id="pd1"></div>
     <div class="pin-dot" id="pd2"></div>
@@ -442,7 +455,10 @@ textarea.pb-in{resize:vertical;min-height:64px;}
     <button class="pin-key" onclick="pinKey('0')">0</button>
     <button class="pin-key" onclick="pinKey('ok')" style="font-size:14px;">OK</button>
   </div>
+  </div>
   <div class="pin-error" id="pin-error"></div>
+  <button type="button" class="bio-unlock-btn" id="bio-unlock-btn" style="display:none;" onclick="bioUnlock()">👆 Unlock with fingerprint</button>
+  <button type="button" class="lock-link" id="lock-signin-again" style="display:none;" onclick="lockSignInAgain()">Can't unlock? Sign in again</button>
 </div>
 
 <!-- AUTH SCREEN -->
@@ -458,6 +474,9 @@ textarea.pb-in{resize:vertical;min-height:64px;}
       <button class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">Sign in</button>
       <button class="auth-tab" id="tab-signup" onclick="switchAuthTab('signup')">Create account</button>
     </div>
+    <button type="button" class="google-btn" onclick="signInWithGoogle()"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continue with Google</span></button>
+    <div class="auth-msg" id="google-msg" style="min-height:0;margin-top:8px;"></div>
+    <div class="auth-or">or use your email</div>
     <div id="login-form">
       <div class="auth-field"><label>Email address</label><input type="email" id="login-email" placeholder="your@email.com"></div>
       <div class="auth-field"><label>Password</label><div style="position:relative;"><input type="password" id="login-password" placeholder="Your password" style="width:100%;padding:13px 44px 13px 14px;border:1.5px solid #E0DDFF;border-radius:12px;font-size:15px;color:#1a1a2e;font-family:inherit;outline:none;background:#F9F8FF;"><button onclick="togglePwd('login-password','login-eye')" type="button" id="login-eye" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:18px;">👁️</button></div></div>
@@ -804,6 +823,12 @@ textarea.pb-in{resize:vertical;min-height:64px;}
         <button class="set-btn purple" onclick="savePin()">Set PIN</button>
         <button class="set-btn red" onclick="removePin()">Remove PIN</button>
       </div>
+      <div class="set-card" id="bio-card">
+        <h3>👆 Fingerprint unlock</h3>
+        <p id="bio-card-text">Open your journal with your fingerprint or face instead of typing a PIN. Free, and it only works on this phone.</p>
+        <button class="set-btn purple" id="bio-on-btn" onclick="enableBio()">Turn on fingerprint unlock</button>
+        <button class="set-btn red" id="bio-off-btn" onclick="disableBio()" style="display:none;">Turn off fingerprint unlock</button>
+      </div>
       <div class="set-card">
         <h3>📱 Download the app</h3>
         <p>Put My Diary on your home screen — it opens like a real app, full screen, and works offline for reading.</p>
@@ -958,7 +983,16 @@ async function init(){
   // URL hash. Without checking for this separately, an expired link would previously fall
   // through to the normal sign-in screen with no explanation, or show a broken password
   // form that fails confusingly on submit.
-  var urlHasExpiredRecovery = (window.location.hash.includes('error=') || window.location.search.includes('error=')) &&
+  // DIARY-GOOGLE-BIO-1: if the user just came back from Google (cancelled or failed), the URL also
+  // carries error=access_denied — that must NOT be mistaken for an expired password-reset link.
+  var oauthPending=false; try{ oauthPending=!!localStorage.getItem('mdd_oauth_pending'); localStorage.removeItem('mdd_oauth_pending'); }catch(e){}
+  var urlHasError = window.location.hash.includes('error=') || window.location.search.includes('error=');
+  if(oauthPending && urlHasError){
+    try{ history.replaceState(null,'',window.location.pathname+window.location.search.replace(/([?&])(error|error_code|error_description)=[^&]*/g,'$1').replace(/[?&]+$/,'')); }catch(e){}
+    setTimeout(function(){ var gm=document.getElementById('google-msg'); if(gm){gm.textContent='Google sign-in was cancelled or failed. Please try again, or use your email below.';gm.className='auth-msg error';} },300);
+    urlHasError=false;
+  }
+  var urlHasExpiredRecovery = urlHasError && !oauthPending &&
     (window.location.hash.includes('otp_expired') || window.location.hash.includes('access_denied') ||
      window.location.search.includes('otp_expired') || window.location.search.includes('access_denied'));
   if(urlHasExpiredRecovery){
@@ -977,6 +1011,8 @@ async function init(){
   }
 
   // Attach the listener BEFORE awaiting getSession, so we never miss an early-firing event
+  // (only once — init() runs again after the lock screen is unlocked)
+  if(!window.__mddAuthListener){ window.__mddAuthListener=true;
   sb.auth.onAuthStateChange(function(event,session){
     if(event==='PASSWORD_RECOVERY'){
       document.getElementById('pin-screen').style.display='none';
@@ -998,13 +1034,14 @@ async function init(){
       document.getElementById('auth-screen').style.display='flex';
     }
   });
+  }
 
   if(urlHasRecovery || urlHasExpiredRecovery) return; // reset-screen is already showing, skip the normal session check below
 
-  // Check PIN
-  var pin=localStorage.getItem('mdd_pin');
-  if(pin){
-    document.getElementById('pin-screen').style.display='flex';
+  // Lock screen (PIN and/or fingerprint). window.__mddUnlocked is set once unlocked, so the
+  // second init() call after unlocking carries on instead of showing the lock screen again.
+  if(!window.__mddUnlocked && (localStorage.getItem('mdd_pin') || localStorage.getItem('mdd_bio_id'))){
+    showLockScreen();
     return;
   }
 
@@ -1042,6 +1079,7 @@ function pinKey(k){
     var saved=localStorage.getItem('mdd_pin');
     if(pinEntry===saved){
       document.getElementById('pin-screen').style.display='none';
+      window.__mddUnlocked=true;
       init();
     } else {
       err.textContent='Incorrect PIN. Try again.';
@@ -1066,6 +1104,127 @@ function savePin(){
 function removePin(){
   localStorage.removeItem('mdd_pin');
   showToast('PIN removed');
+}
+
+
+// ══ DIARY-GOOGLE-BIO-1 (5 Dec 2026) — Continue with Google + free fingerprint unlock ══
+// Google: Supabase sends the person to Google and back here already signed in. Google has
+// already checked the email address, so no confirmation email is needed, and an existing
+// email/password account with the same (confirmed) address is linked to the same journal.
+async function signInWithGoogle(){
+  var gm=document.getElementById('google-msg');
+  if(!navigator.onLine){ if(gm){gm.textContent='You need internet to sign in with Google.';gm.className='auth-msg error';} return; }
+  if(gm){gm.textContent='Opening Google…';gm.className='auth-msg';}
+  try{ localStorage.setItem('mdd_oauth_pending','1'); }catch(e){}
+  var {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:'https://verkerkand-cyber.github.io/my-digital-diary/',queryParams:{prompt:'select_account'}}});
+  if(error){
+    try{ localStorage.removeItem('mdd_oauth_pending'); }catch(e){}
+    var m=(error.message||'').toLowerCase();
+    if(gm){gm.textContent=(m.includes('not enabled')||m.includes('unsupported provider'))?'Google sign-in isn\'t switched on yet — please use your email for now.':error.message;gm.className='auth-msg error';}
+  }
+}
+
+// Fingerprint unlock: uses the phone's own fingerprint / face lock (WebAuthn "platform
+// authenticator"). Nothing is sent to a server and it costs nothing. Like the PIN, it is a lock on
+// THIS device only; on a new phone the person signs in again (Google = one tap) and can turn it on.
+function b64u(buf){var b=new Uint8Array(buf),s='';for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function unb64u(str){str=str.replace(/-/g,'+').replace(/_/g,'/');while(str.length%4)str+='=';var s=atob(str),b=new Uint8Array(s.length);for(var i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b;}
+async function bioSupported(){
+  try{ return !!(window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); }catch(e){ return false; }
+}
+async function enableBio(){
+  if(!(await bioSupported())){ showToast('This phone or browser doesn\'t support fingerprint unlock'); return false; }
+  if(!currentUser){ showToast('Please sign in first'); return false; }
+  try{
+    var uid=new TextEncoder().encode(String(currentUser.id||'user').slice(0,64));
+    var cred=await navigator.credentials.create({publicKey:{
+      challenge:crypto.getRandomValues(new Uint8Array(32)),
+      rp:{name:'My Digital Journal'},
+      user:{id:uid,name:currentUser.email||'My Digital Journal',displayName:currentUser.email||'My Digital Journal'},
+      pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+      authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},
+      timeout:60000, attestation:'none'
+    }});
+    if(!cred) return false;
+    localStorage.setItem('mdd_bio_id',b64u(cred.rawId));
+    updateBioCard();
+    showToast('Fingerprint unlock is on 👆');
+    return true;
+  }catch(e){
+    showToast(e&&e.name==='NotAllowedError'?'Fingerprint setup was cancelled':'Couldn\'t set up fingerprint unlock on this phone');
+    return false;
+  }
+}
+function disableBio(){
+  try{ localStorage.removeItem('mdd_bio_id'); }catch(e){}
+  updateBioCard();
+  showToast('Fingerprint unlock turned off');
+}
+async function updateBioCard(){
+  var card=document.getElementById('bio-card'); if(!card) return;
+  var on=!!localStorage.getItem('mdd_bio_id');
+  var ok=await bioSupported();
+  document.getElementById('bio-on-btn').style.display=(!on&&ok)?'block':'none';
+  document.getElementById('bio-off-btn').style.display=on?'block':'none';
+  document.getElementById('bio-card-text').textContent = on ? 'On — your journal opens with your fingerprint or face on this phone.' :
+    (ok ? 'Open your journal with your fingerprint or face instead of typing a PIN. Free, and it only works on this phone.' :
+          'This phone or browser doesn\'t support fingerprint unlock. You can still use a PIN.');
+}
+function showLockScreen(){
+  var hasPin=!!localStorage.getItem('mdd_pin'), hasBio=!!localStorage.getItem('mdd_bio_id');
+  document.getElementById('pin-pad-wrap').style.display=hasPin?'block':'none';
+  document.getElementById('bio-unlock-btn').style.display=hasBio?'inline-block':'none';
+  document.getElementById('lock-signin-again').style.display=(hasBio&&!hasPin)?'inline-block':'none';
+  document.getElementById('lock-msg').textContent = hasBio&&hasPin ? 'Use your fingerprint or enter your PIN' : (hasBio ? 'Use your fingerprint to unlock' : 'Enter your PIN to unlock');
+  document.getElementById('pin-screen').style.display='flex';
+  if(hasBio) setTimeout(bioUnlock,350);
+}
+var bioBusy=false;
+async function bioUnlock(){
+  if(bioBusy) return; bioBusy=true;
+  var err=document.getElementById('pin-error'); err.textContent='';
+  try{
+    var id=localStorage.getItem('mdd_bio_id');
+    var a=await navigator.credentials.get({publicKey:{
+      challenge:crypto.getRandomValues(new Uint8Array(32)),
+      allowCredentials:[{type:'public-key',id:unb64u(id),transports:['internal']}],
+      userVerification:'required', timeout:60000
+    }});
+    if(a){
+      document.getElementById('pin-screen').style.display='none';
+      window.__mddUnlocked=true;
+      bioBusy=false;
+      init();
+      return;
+    }
+  }catch(e){
+    err.textContent = (e&&e.name==='NotAllowedError') ? 'Tap "Unlock with fingerprint" to try again.' : 'Fingerprint didn\'t work — try again' + (localStorage.getItem('mdd_pin')?' or use your PIN.':'.');
+  }
+  bioBusy=false;
+}
+async function lockSignInAgain(){
+  try{ localStorage.removeItem('mdd_bio_id'); }catch(e){}
+  try{ await sb.auth.signOut({scope:'local'}); }catch(e){}
+  window.__mddUnlocked=true;
+  document.getElementById('pin-screen').style.display='none';
+  document.getElementById('app-screen').style.display='none';
+  document.getElementById('auth-screen').style.display='flex';
+}
+// After signing in, offer fingerprint unlock ONCE per device (for the "super lazy" people).
+async function offerBioOnce(){
+  try{
+    if(!currentUser || localStorage.getItem('mdd_bio_id') || localStorage.getItem('mdd_bio_asked')) return;
+    if(document.getElementById('app-screen').style.display!=='flex') return;
+    if(!(await bioSupported())) return;
+    localStorage.setItem('mdd_bio_asked','1');
+  }catch(e){ return; }
+  var d=document.createElement('div'); d.className='bio-offer'; d.id='bio-offer';
+  d.innerHTML='<h4>👆 Open with your fingerprint?</h4><p>Next time, just touch your fingerprint (or use your face) to open your journal — no PIN or password.</p>'+
+    '<button type="button" style="background:#534AB7;color:#fff;border:none;" id="bio-offer-yes">Yes, turn it on</button>'+
+    '<button type="button" style="background:#F4F3F8;color:#534AB7;border:none;" id="bio-offer-no">Not now</button>';
+  document.body.appendChild(d);
+  document.getElementById('bio-offer-yes').onclick=async function(){ d.remove(); await enableBio(); };
+  document.getElementById('bio-offer-no').onclick=function(){ d.remove(); showToast('You can turn it on any time in Settings'); };
 }
 
 // ── ONBOARDING ──
@@ -1094,19 +1253,12 @@ function finishOnboard(){
 }
 
 // ── APP ──
-// DIARY-COUNT-1: counts signed-in people per day for Andrew's stats page. Sends only a random phone number scrambled with the date — no name, email or diary text.
-function countDiaryUse(){ try{ if(!/^https?:$/.test(location.protocol)) return; var day=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Johannesburg'});
-  if(localStorage.getItem('mddCountDay')===day) return; var v=localStorage.getItem('rmxVid')||'';
-  if(!/^[a-z0-9]{16,40}$/.test(v)){ var a=new Uint8Array(12); crypto.getRandomValues(a); v=Array.prototype.map.call(a,function(x){ return ('0'+x.toString(16)).slice(-2); }).join(''); localStorage.setItem('rmxVid',v); }
-  fetch('https://uuyaoffzgjxxwxlzhwur.supabase.co/rest/v1/rpc/bump_app',{method:'POST',keepalive:true,headers:{apikey:'sb_publishable_1uPwY4lT8NDgiy2iCJAp9g_h_v2p2j9','Content-Type':'application/json'},body:JSON.stringify({p_app:'diary',p_vid:v})})
-    .then(function(r){ if(r.ok) localStorage.setItem('mddCountDay',day); }).catch(function(){});
-  }catch(e){} }
 async function showApp(){
-  countDiaryUse();
   document.getElementById('auth-screen').style.display='none';
   document.getElementById('onboard-screen').style.display='none';
   document.getElementById('app-screen').style.display='flex';
   document.getElementById('app-screen').style.flexDirection='column';
+  try{ updateBioCard(); setTimeout(offerBioOnce,2500); }catch(e){} // DIARY-GOOGLE-BIO-1
 
   var now=new Date();
   document.getElementById('topbar-date').textContent=now.toLocaleDateString('en-ZA',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
@@ -1303,6 +1455,7 @@ async function signUp(){
 
 async function signOut(){
   await sb.auth.signOut();
+  try{ localStorage.removeItem('mdd_bio_id'); }catch(e){}
   setCached([]);
   try{ localStorage.removeItem('mdd_signed'); mddSignCache={}; }catch(e){}
   closeUserMenu();
